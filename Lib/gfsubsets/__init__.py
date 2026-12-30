@@ -105,10 +105,8 @@ def SubsetsForCodepoint(cp):
     """
     _subsets = []
     for subset in ListSubsets():
-        cps = CodepointsInSubset(subset, unique_glyphs=True)
-        if not cps:
-            continue
-        if cp in cps:
+        # Test membership without copying every subset for each codepoint.
+        if cp in subset_codepoints[subset]:
             _subsets.append(subset)
     return _subsets
 
@@ -153,7 +151,8 @@ def CodepointsInSubset(subset, unique_glyphs=False):
     Returns:
       A set containing the glyphs in the subset.
     """
-    cps = subset_codepoints[subset]
+    # Neither expansion nor callers should modify the cached unique glyphs.
+    cps = subset_codepoints[subset].copy()
 
     if unique_glyphs:
         return cps
@@ -192,13 +191,13 @@ def SubsetsInFont(file_path, min_pct, ext_min_pct=None):
 
     results = []
     for subset in ListSubsets():
-        subset_cps = CodepointsInSubset(subset, unique_glyphs=True)
+        subset_cps = subset_codepoints[subset]
         if not subset_cps:
             continue
 
         # Khmer includes latin but we only want to report support for non-Latin.
         if subset == "khmer":
-            subset_cps -= CodepointsInSubset("latin")
+            subset_cps = subset_cps - subset_codepoints["latin"]
 
         overlap = all_cps & subset_cps
 
